@@ -1,0 +1,60 @@
+name: Build and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crate
+
+      - name: Test the Rust core
+        run: cargo test --manifest-path crate/Cargo.toml
+
+      - name: Install wasm-bindgen (must match the crate's pinned version)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.100
+
+      - name: Build the WebAssembly module
+        run: |
+          cargo build --manifest-path crate/Cargo.toml --release --target wasm32-unknown-unknown
+          wasm-bindgen crate/target/wasm32-unknown-unknown/release/card_core.wasm \
+            --target web --no-typescript --out-dir site/pkg
+          ls -la site/pkg
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
