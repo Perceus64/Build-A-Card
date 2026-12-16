@@ -5,6 +5,9 @@
 //!   `z` + base64url(raw DEFLATE(JSON)), the same format the page's JavaScript
 //!   fallback makes with `CompressionStream("deflate-raw")`, so links made with or
 //!   without WebAssembly open everywhere. A `j` prefix means uncompressed JSON.
+//! * `encode_compact` / `decode_compact`: the shorter `y` links. The page packs the
+//!   card first (defaults left out, short keys, rounded numbers, packed drawings),
+//!   then these compress it. The page unpacks and checks every field itself.
 //! * Every decoded payload is rebuilt field by field with limits, because a link is
 //!   untrusted input: unknown keys are dropped, strings are cut, numbers are clamped
 //!   and lists are capped. The page validates again on its side.
@@ -62,6 +65,16 @@ pub fn decode_share(payload: &str) -> Result<String, JsError> {
     decode(payload).map_err(|e| JsError::new(&e))
 }
 
+#[wasm_bindgen]
+pub fn encode_compact(json: &str) -> Result<String, JsError> {
+    compact_encode(json).map_err(|e| JsError::new(&e))
+}
+
+#[wasm_bindgen]
+pub fn decode_compact(payload: &str) -> Result<String, JsError> {
+    compact_decode(payload).map_err(|e| JsError::new(&e))
+}
+
 /// Pop-up fold geometry. `params` holds 6 numbers per piece:
 /// `Al, Ar, y0, h` for the portrait V-fold (glue distance along the left and right
 /// pages, height band) and `a, b, w, xc` for the landscape step fold (height, depth,
@@ -83,6 +96,32 @@ pub fn encode(json: &str) -> Result<String, String> {
     let clean = serde_json::to_string(&sanitize(&v)).map_err(|e| e.to_string())?;
     let z = compress_to_vec(clean.as_bytes(), 9);
     Ok(format!("z{}", URL_SAFE_NO_PAD.encode(z)))
+}
+
+pub fn compact_encode(json: &str) -> Result<String, String> {
+    if json.len() > MAX_JSON {
+        return Err("card too large".into());
+    }
+    let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    if !v.is_object() {
+        return Err("card must be an object".into());
+    }
+    let z = compress_to_vec(json.as_bytes(), 9);
+    Ok(format!("y{}", URL_SAFE_NO_PAD.encode(z)))
+}
+
+pub fn compact_decode(payload: &str) -> Result<String, String> {
+    let body = payload.trim().strip_prefix('y').ok_or("not a compact link")?;
+    let bytes = URL_SAFE_NO_PAD
+        .decode(body.trim_end_matches('='))
+        .map_err(|_| "link is not valid base64url".to_string())?;
+    let raw = decompress_to_vec_with_limit(&bytes, MAX_JSON).map_err(|_| "link could not be decompressed".to_string())?;
+    let text = String::from_utf8(raw).map_err(|_| "link is not UTF-8".to_string())?;
+    let v: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    if !v.is_object() {
+        return Err("card must be an object".into());
+    }
+    Ok(text)
 }
 
 pub fn decode(payload: &str) -> Result<String, String> {
@@ -154,10 +193,10 @@ pub fn sanitize(v: &Value) -> Value {
 
     let mut s = Map::new();
     if let Some(src) = v.get("s").and_then(Value::as_object) {
-        for (k, n) in [("occasion", 12), ("theme", 16), ("art", 16), ("inner", 12), ("pop", 12), ("shape", 10), ("surface", 10), ("song", 8), ("to", 60), ("title", 40), ("message", 400), ("from", 60)] {
+        for (k, n) in [("occasion", 12), ("theme", 16), ("art", 16), ("inner", 12), ("pop", 12), ("shape", 10), ("surface", 10), ("song", 8), ("to", 60), ("title", 40), ("message", 400), ("from", 60), ("envText", 40), ("envSub", 60), ("envLogo", 8), ("envStamp", 8)] {
             put(&mut s, k, cut(src.get(k), n));
         }
-        for k in ["popup", "fx", "figs", "build", "envelope"] {
+        for k in ["popup", "fx", "figs", "build", "envelope", "envPost"] {
             put(&mut s, k, src.get(k).and_then(Value::as_bool).map(Value::Bool));
         }
         put(&mut s, "revealTs", clamp(src.get("revealTs"), 0.0, 9e13));
@@ -278,6 +317,12 @@ mod tests {
         assert_eq!(back["n"][0]["text"], "Have a great one! 🎉");
         assert_eq!(back["s"]["layout"]["landscape"]["cover"]["title"]["font"], "abril");
         assert_eq!(back["sc"][0]["k"], "cake");
+        let packed = r#"{"v":2,"s":{"occasion":"eid"},"n":[{"w":"Rana","t":"hi"}]}"#;
+        let y = compact_encode(packed).unwrap();
+        assert!(y.starts_with('y'));
+        assert_eq!(compact_decode(&y).unwrap(), packed);
+        assert!(compact_decode("y!!!").is_err());
+        assert!(compact_encode("[1,2]").is_err());
         let fig = json!({"n":[{"text":"hi","av":{"h":3,"hc":"#222222","sk":"#c68642","o":"#ff5d8f","a":"hat","evil":"x"}}],
             "sc":[{"k":"sign","t":"Bon voyage!","p":"wave","v":42}]});
         let f = sanitize(&fig);

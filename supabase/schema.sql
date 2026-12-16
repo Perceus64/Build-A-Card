@@ -117,3 +117,57 @@ do $$ begin
   begin alter publication supabase_realtime add table public.notes; exception when duplicate_object or undefined_object then null; end;
   begin alter publication supabase_realtime add table public.cards; exception when duplicate_object or undefined_object then null; end;
 end $$;
+
+-- Short share links: a link like  …/#k7Qm2x  points at one row here.
+-- mode 'c' opens it for signing (pass it on), 'p' opens the finished card read-only.
+-- Rows are written only through create_share and can be read by anyone with the code.
+create table if not exists public.shares (
+  id text primary key,
+  data text not null,
+  created_at timestamptz not null default now(),
+  constraint shares_data_size check (length(data) < 200000)
+);
+alter table public.shares add column if not exists mode text not null default 'p';
+alter table public.shares drop constraint if exists shares_mode_check;
+alter table public.shares add constraint shares_mode_check check (mode in ('c', 'p'));
+alter table public.shares enable row level security;
+drop policy if exists "shares are readable by code" on public.shares;
+create policy "shares are readable by code" on public.shares for select using (true);
+grant select on public.shares to anon, authenticated;
+
+drop function if exists public.create_share(text);
+create or replace function public.create_share(p_data text, p_mode text default 'p')
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  abc constant text := 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  code text;
+begin
+  if p_data is null or length(p_data) < 2 or length(p_data) >= 200000 then
+    raise exception 'card link is empty or too large';
+  end if;
+  if left(p_data, 1) not in ('y', 'z', 'j') then
+    raise exception 'not a card link';
+  end if;
+  if p_mode is null or p_mode not in ('c', 'p') then
+    raise exception 'unknown link type';
+  end if;
+  loop
+    code := '';
+    for i in 1..6 loop
+      code := code || substr(abc, 1 + floor(random() * length(abc))::int, 1);
+    end loop;
+    begin
+      insert into public.shares (id, data, mode) values (code, p_data, p_mode);
+      return code;
+    exception when unique_violation then
+      -- try another code
+    end;
+  end loop;
+end;
+$$;
+revoke all on function public.create_share(text, text) from public;
+grant execute on function public.create_share(text, text) to anon, authenticated;

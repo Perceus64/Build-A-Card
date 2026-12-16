@@ -17,7 +17,7 @@ A 3D pop-up greeting card that a team signs together, for Christmas, birthdays, 
 - Handwritten notes, stickers and photos (photos stay on your device)
 - A table you can decorate with 13 ready-made 3D objects: drag them in, then move, turn, resize and recolour them
 - Jingle Bells, We Wish You a Merry Christmas and Happy Birthday, played live, or your own song file
-- Share links that carry the whole card, with no server or sign-in
+- Share links that carry the whole card, with no server or sign-in, in a compact format; with Supabase, 6-character short links
 
 ## Deploy to GitHub Pages
 
@@ -50,9 +50,11 @@ GitHub Pages only serves files, so there is no shared database. Instead, the car
 - **Pass it on to sign** (`#c=…`): whoever opens it can add their note, then use **Share** to send their updated link to the next person. Each person's browser also keeps their latest copy.
 - **Send the finished card** (`#p=…`): opens read-only, ready to unwrap. **Sign it too** turns it back into an editable copy.
 
-Links are `z` + base64url(raw DEFLATE(JSON)). Every incoming link is decompressed with a 1 MB limit and rebuilt field by field with length and range limits, first in Rust, then again in the page. Photos and uploaded song files aren't put into links.
+New links are compact: `y` + base64url(raw DEFLATE(packed JSON)). Before compressing, the page leaves out every setting that matches the occasion's defaults, uses short keys, stores colours, fonts and figure looks as palette numbers, rounds positions and packs drawings as small steps. A fresh card's link is about 50 characters after the `#p=`, and a card with ten notes about 700. Older `z` links (full JSON) still open. Every incoming link is decompressed with a 1 MB limit and rebuilt field by field with length and range limits. Photos, voice messages and uploaded song files aren't put into links.
 
-The page works without WebAssembly too. If `pkg/card_core.js` is missing, for example in the claude.ai version or a plain local preview, the same format is produced with the browser's `CompressionStream`, so links open the same either way.
+**Short links.** If the site's `config.js` has your Supabase settings, Share makes links like `https://you.github.io/build-a-card/#k7Qm2x`: the packed card is saved once in the `shares` table and the link carries only a 6-character code (57 possible characters each, so about 34 billion codes). The signing link and the finished-card link get separate codes, and the row remembers which kind it is. Anyone with a code can read that card, so treat short links like the long ones. Older `#p=@…` short links still open. If you set up Supabase before this version, run the short-links part at the end of `supabase/schema.sql` once; it upgrades the table in place, and running the whole file again is also safe. For the very shortest links, point a short custom domain at your GitHub Pages site.
+
+The page works without WebAssembly too. If `pkg/card_core.js` is missing, for example in the claude.ai version or a plain local preview, the same formats are produced with the browser's `CompressionStream`, so links open the same either way.
 
 ## Run it locally
 
@@ -101,7 +103,7 @@ Under Customize, Scenery around the card has 12 ready-made setups (cosy corner, 
 - **Story setups.** Airport farewell, Birthday stage, Victory parade, Night market and Santa's workshop, in the scenery list.
 - **Candles.** Blow out the candles button. On GitHub Pages it listens to the microphone for a puff; elsewhere the button blows them out.
 - **Group photo.** Share, then Group photo: a PNG of the open card with everyone's figures and a caption with all the names.
-- **Envelope.** Recipients (preview links, live view links, or viewers who can't edit) first see the card sealed in an envelope. Customize can turn this off or preview it.
+- **Envelope.** Recipients (preview links, live view links, or viewers who can't edit) first see the card sealed in an envelope. Customize can turn this off or preview it. You can also set the words on the envelope (they default to "For" and the recipient's name), add a small line under them, and put your cover logo on the wax seal or on the envelope itself. A postage stamp goes on the envelope too: the card's cover picture, a heart, star, flower, plane, your logo, or two stamps, with an optional postmark showing the date and occasion.
 - **Voice.** On this site you can record a voice message (up to 20 seconds) with a note; tap the person's figure to play it. Voice messages are kept on this device and in live cards, not in share links, which would get too long. Figures can also read notes aloud using the browser's voice.
 - **AR.** On phones that support WebXR augmented reality (Chrome on many Android phones), a See it on your desk button places the card on a real table through the camera.
 

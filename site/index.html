@@ -279,6 +279,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <div class="lab">Cardboard figures of everyone who signs</div><div class="chips" id="cu-figs"></div>
     <div class="lab">A crew carries the decorations in when the card opens</div><div class="chips" id="cu-build"></div>
     <div class="lab">Arrives in an envelope for the recipient</div><div class="chips" id="cu-env"></div>
+    <div id="cu-env-opts"><label for="cu-envtext">Words on the envelope</label><input type="text" id="cu-envtext" maxlength="40" dir="auto" placeholder="For …">
+    <label for="cu-envsub">A small line under them</label><input type="text" id="cu-envsub" maxlength="60" dir="auto" placeholder="Open me first!">
+    <div class="lab">Logo on the envelope</div><div class="chips" id="cu-envlogo"></div>
+    <div class="lab">Stamp</div><div class="chips" id="cu-stamp"></div>
+    <div class="lab">Postmark</div><div class="chips" id="cu-post"></div></div>
     <div class="actions"><button class="btn pri" id="cu-done">Done</button></div>
   </div>
 </div>
@@ -558,6 +563,7 @@ const catOrder=o=>[...CAT_FIRST[o],...Object.keys(CAT).filter(k=>!CAT_FIRST[o].i
 const OBJ_COLORS=['#c8213a','#1f6b4a','#2f6fb8','#e2b85c','#f4efe6','#ff5d8f','#7c4dd6','#ffd166','#2ec4a6','#1d1d1f'];
 const OBJ_DEF={tree:'#2a7a4e',gift:'#c8213a',bauble:'#c8213a',star:'#e2b85c',snowman:'#d6283c',candle:'#c8213a',candycane:'#d6283c',balloon:'#ff5d8f',cake:'#ff5d8f',cupcake:'#5aa8e6',hat:'#7c4dd6',mug:'#c8213a',plant:'#c8693c',lantern:'#d4a017',crescent:'#f2c94c',vase:'#ff7aa8',trophy:'#d4af37',suitcase:'#c0703a'};
 
+const STAMPS=[['art','Card picture'],['heart','Heart'],['star','Star'],['flower','Flower'],['plane','Plane'],['logo','Your logo'],['two','Two stamps'],['none','No stamp']];
 const SURF={theme:{n:'Theme colours'},oak:{n:'Oak',table:'#8a5a33',bg:null},walnut:{n:'Walnut',table:'#4a2e1c',bg:null},marble:{n:'Marble',table:'#e9e4dc',bg:'#b9c3cc'},snow:{n:'Snow',table:'#f1f5f9',bg:'#8fa9c2'},grass:{n:'Grass',table:'#4f8a3c',bg:'#8ec5de'},sand:{n:'Beach sand',table:'#e2c79a',bg:'#5fb3c9'},velvet:{n:'Velvet',table:'#6b1a36',bg:'#1e0710'},night:{n:'Night sky',table:'#1f2740',bg:'#060a17'}};
 /* scenery: [kind, x, z, size, colour ('acc' = theme accent, '' = the object's own)]; x is for a portrait card and shifts out for wider cards */
 const SCENERY={
@@ -597,7 +603,7 @@ function cleanLayout(o){const out={};if(!o||typeof o!=='object')return out;
     if(typeof v.color==='string')r.color=hex(v.color,'');
     ((out[sh]??={})[sec]??={})[k]=r}}}
  return out}
-function cleanSettings(o){const d=defaults(),occ=OCC[o.occasion]?o.occasion:d.occasion;return{occasion:occ,inner:INNERS[o.inner]?o.inner:'classic',pop:POPS[o.pop]?o.pop:'classic',theme:THEMES[o.theme]?.occ===occ?o.theme:OCC[occ].theme,art:ARTS[occ].includes(o.art)?o.art:ARTS[occ][0],shape:SHAPES[o.shape]?o.shape:'portrait',surface:SURF[o.surface]?o.surface:'theme',figs:o.figs!==false,build:o.build!==false,envelope:o.envelope!==false,popup:o.popup!==false,layout:cleanLayout(o.layout),to:/^the whole team$/i.test(String(o.to||'').trim())?d.to:str(o.to,60,d.to),title:str(o.title,40,OCC[occ].title),message:str(o.message,400,''),from:str(o.from,60,''),song:['jingle','wish','hbd','none','file'].includes(o.song)?o.song:d.song,file:/^[\w.-]{1,120}$/.test(o.file||'')?o.file:'',fileName:str(o.fileName,80),fx:o.fx!==false,pagesUrl:/^https:\/\/[^\s"'<>]{3,200}$/.test(o.pagesUrl||'')?o.pagesUrl:'',logo:cleanLogo(o.logo),revealTs:num(o.revealTs,0,9e13,0),roster:Array.isArray(o.roster)?o.roster.slice(0,100).map(r=>r&&typeof r==='object'?{id:/^[\w.:-]{1,120}$/.test(r.id||'')?r.id:'',name:str(r.name,40)}:null).filter(r=>r&&(r.id||r.name)):[]}}
+function cleanSettings(o){const d=defaults(),occ=OCC[o.occasion]?o.occasion:d.occasion;return{occasion:occ,inner:INNERS[o.inner]?o.inner:'classic',pop:POPS[o.pop]?o.pop:'classic',theme:THEMES[o.theme]?.occ===occ?o.theme:OCC[occ].theme,art:ARTS[occ].includes(o.art)?o.art:ARTS[occ][0],shape:SHAPES[o.shape]?o.shape:'portrait',surface:SURF[o.surface]?o.surface:'theme',envText:str(o.envText,40,''),envSub:str(o.envSub,60,''),envLogo:['seal','corner','none'].includes(o.envLogo)?o.envLogo:'seal',envStamp:STAMPS.some(x=>x[0]===o.envStamp)?o.envStamp:'art',envPost:o.envPost!==false,figs:o.figs!==false,build:o.build!==false,envelope:o.envelope!==false,popup:o.popup!==false,layout:cleanLayout(o.layout),to:/^the whole team$/i.test(String(o.to||'').trim())?d.to:str(o.to,60,d.to),title:str(o.title,40,OCC[occ].title),message:str(o.message,400,''),from:str(o.from,60,''),song:['jingle','wish','hbd','none','file'].includes(o.song)?o.song:d.song,file:/^[\w.-]{1,120}$/.test(o.file||'')?o.file:'',fileName:str(o.fileName,80),fx:o.fx!==false,pagesUrl:/^https:\/\/[^\s"'<>]{3,200}$/.test(o.pagesUrl||'')?o.pagesUrl:'',logo:cleanLogo(o.logo),revealTs:num(o.revealTs,0,9e13,0),roster:Array.isArray(o.roster)?o.roster.slice(0,100).map(r=>r&&typeof r==='object'?{id:/^[\w.:-]{1,120}$/.test(r.id||'')?r.id:'',name:str(r.name,40)}:null).filter(r=>r&&(r.id||r.name)):[]}}
 function cleanLogo(v){return typeof v==='string'&&(/^[\w.-]{1,120}$/.test(v)||(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v)&&v.length<=60000))?v:''}
 function cleanStrokes(a){if(!Array.isArray(a))return[];let total=0;return a.slice(0,60).map(st=>{if(!Array.isArray(st))return null;const o=[];for(let i=0;i+1<st.length&&o.length<800&&total<2400;i+=2){o.push(Math.round(num(st[i],0,300,0)),Math.round(num(st[i+1],0,200,0)));total+=2}return o.length>=2?o:null}).filter(Boolean)}
 function cleanNote(o){const t=['t','st','ph','dr'].includes(o.type)?o.type:'t';return{type:t,strokes:t==='dr'?cleanStrokes(o.strokes):[],av:cleanAv(o.av),vo:typeof o.vo==='string'&&o.vo.length<=140000&&/^data:audio\/(webm|ogg|mp4|mpeg)[^,]{0,60};base64,[A-Za-z0-9+/=]+$/.test(o.vo)?o.vo:'',pw:num(o.pw,2,10,4),by:str(o.by,120),who:str(o.who,40),text:str(o.text,300),font:FONTS.includes(o.font)?o.font:'Caveat',color:hex(o.color,'#1d1d1f'),style:STYLES.some(s=>s[0]===o.style)?o.style:'ink',sticker:STK[o.sticker]?o.sticker:'star',asset:/^[\w.:-]{1,120}$/.test(o.asset||'')?o.asset:'',x:num(o.x,0,W,700),y:num(o.y,0,H,350),r:num(o.r,-180,180,0),s:num(o.s,.4,2.2,1),z:num(o.z,0,1e15,0)}}
@@ -1111,6 +1117,7 @@ function applySettings(){
  const su=SURF[S.surface]||SURF.theme,bgc=su.bg||t.bg,tbc=su.table||t.table;scene.background=new THREE.Color(bgc);scene.fog.color.set(bgc);
  table.material.color.set(tbc);outerMat.color.set(t.cover);edgeMat.color.set(t.paper);leafEdge.color.set(t.paper);popMat.plain.color.set(t.paper);hemi.groundColor.set(tbc);
  if(builtShape!==S.shape){builtShape=S.shape;sizeCanvases();for(const k in tex)tex[k].dispose();poseRig()}
+ try{if(env.active&&env.t<0)buildEnvelope()}catch{}
  const pk=S.title+'|'+blockOf(S,'cover','title').font;if(pk!==builtPopKey){builtPopKey=pk;dirty.pop=true}
  if(builtOcc!==S.occasion||builtTheme!==S.theme){builtOcc=S.occasion;builtTheme=S.theme;buildBokeh();buildTray();buildObjTray();colorConfetti();dirty.pop=true}
  syncObjects();
@@ -1433,19 +1440,22 @@ function syncCustom(){
  buildScenery();
  chips($('#cu-figs'),[['on','On'],['off','Off']],S.figs!==false?'on':'off',v=>{S.figs=v[0]==='on';saveSettings();syncFigures()},(b,v)=>b.textContent=v[1]);
  chips($('#cu-build'),[['on','On'],['off','Off'],['play','Play it now']],S.build!==false?'on':'off',v=>{if(v[0]==='play'){$('#m-custom').hidden=true;if(!opened){built=false;setOpen(true)}else replayBuild();syncCustom();return}S.build=v[0]==='on';if(!S.build)cancelBuild();saveSettings()},(b,v)=>b.textContent=v[1]);
- chips($('#cu-env'),[['on','On'],['off','Off'],['preview','Preview it']],S.envelope!==false?'on':'off',v=>{if(v[0]==='preview'){$('#m-custom').hidden=true;showEnvelope();syncCustom();return}S.envelope=v[0]==='on';saveSettings()},(b,v)=>b.textContent=v[1]);
+ chips($('#cu-env'),[['on','On'],['off','Off'],['preview','Preview it']],S.envelope!==false?'on':'off',v=>{if(v[0]==='preview'){$('#m-custom').hidden=true;showEnvelope();syncCustom();return}S.envelope=v[0]==='on';$('#cu-env-opts').hidden=!S.envelope;saveSettings()},(b,v)=>b.textContent=v[1]);
  {const pb=$('#cu-popd');pb.innerHTML='';Object.entries(POPS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.dataset.p=k;b.append(document.createElement('canvas'),v.name);b.onclick=()=>setPop(k);pb.append(b)});renderPopThumbs()}
  {const ib=$('#cu-inner');ib.innerHTML='';Object.entries(INNERS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.dataset.i=k;b.append(document.createElement('canvas'),v.name);b.onclick=()=>setInner(k);ib.append(b)});renderInnerThumbs()}
  chips($('#cu-art'),ARTS[S.occasion],S.art,a=>{S.art=a;dirty.cover=true;saveSettings();renderThumbs()},(b,a)=>b.textContent=ART_NAMES[a]);
  const box=$('#cu-theme');box.innerHTML='';Object.entries(THEMES).filter(([,t])=>t.occ===S.occasion).forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.className=k===S.theme?'on':'';b.innerHTML=`<i style="--a:${t.cover};--b:${t.paper};--c:${t.foil}"></i>`;b.append(t.name);b.onclick=()=>{S.theme=k;applySettings();syncCustom();saveSettings()};box.append(b)});
- $('#cu-to').value=S.to;$('#cu-title').value=S.title;$('#cu-msg').value=S.message;$('#cu-from').value=S.from;
+ $('#cu-to').value=S.to;$('#cu-envtext').value=S.envText||'';$('#cu-envtext').placeholder='For '+(S.to||'you');$('#cu-envsub').value=S.envSub||'';$('#cu-env-opts').hidden=S.envelope===false;
+ chips($('#cu-stamp'),STAMPS,S.envStamp||'art',v=>{S.envStamp=v[0];applySettings();saveSettings();if(v[0]==='logo'&&!S.logo)toast('Upload a logo under “Logo on the cover” first.')},(b,v)=>b.textContent=v[1]);
+ chips($('#cu-post'),[['on','On'],['off','Off']],S.envPost!==false?'on':'off',v=>{S.envPost=v[0]==='on';applySettings();saveSettings()},(b,v)=>b.textContent=v[1]);
+ chips($('#cu-envlogo'),[['seal','On the seal'],['corner','In the corner'],['none','No logo']],S.envLogo||'seal',v=>{S.envLogo=v[0];applySettings();saveSettings();if(!S.logo)toast('Upload a logo under “Logo on the cover” first.')},(b,v)=>b.textContent=v[1]);$('#cu-title').value=S.title;$('#cu-msg').value=S.message;$('#cu-from').value=S.from;
  const songs=Object.entries(SONGS).map(([k,v])=>[k,v.name]).concat(S.file?[['file',S.fileName||'Your song']]:[]).concat([['upload','Upload a song…'],['none','No music']]);
  chips($('#cu-song'),songs,S.song,s=>{if(s[0]==='upload'){$('#f-music').click();return}S.song=s[0];applySettings();saveSettings();music.stop();if(s[0]!=='none')music.play()},(b,s)=>b.textContent=s[1]);
  chips($('#cu-logo'),S.logo?[['up','Replace logo'],['rm','Remove']]:[['up','Upload a logo']],'',v=>{if(v[0]==='up')$('#f-logo').click();else{S.logo='';dirty.cover=true;saveSettings();syncCustom()}},(b,v)=>b.textContent=v[1]);
  $('#cu-reveal').value=S.revealTs?toLocalInput(S.revealTs):'';
  chips($('#cu-fx'),[['on','On'],['off','Off']],S.fx?'on':'off',v=>{S.fx=v[0]==='on';applySettings();saveSettings()},(b,v)=>b.textContent=v[1]);
 }
-[['#cu-to','to'],['#cu-title','title'],['#cu-msg','message'],['#cu-from','from']].forEach(([s,k])=>$(s).oninput=e=>{S[k]=e.target.value;applySettings();saveSettings()});
+[['#cu-to','to'],['#cu-title','title'],['#cu-msg','message'],['#cu-from','from'],['#cu-envtext','envText'],['#cu-envsub','envSub']].forEach(([s,k])=>$(s).oninput=e=>{S[k]=e.target.value;applySettings();saveSettings()});
 $('#b-custom').onclick=()=>{syncCustom();$('#m-custom').hidden=false};
 $('#cu-done').onclick=()=>$('#m-custom').hidden=true;
 $('#b-help').onclick=()=>{syncQuality();$('#h-owner').hidden=!E_();$('#h-owner-share').hidden=local;$('#m-help').hidden=false};
@@ -1458,8 +1468,44 @@ async function jsEncode(json){const u=new TextEncoder().encode(json);if(window.C
 async function jsDecode(p){const k=p[0],d=b64u.dec(p.slice(1));if(k==='j')return new TextDecoder().decode(d);if(k!=='z'||!window.DecompressionStream)throw new Error('format');const st=new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'));const buf=await new Response(st).arrayBuffer();if(buf.byteLength>1048576)throw new Error('size');return new TextDecoder().decode(buf)}
 function exportObj(){const st=JSON.parse(JSON.stringify(S));if(st.song==='file')st.song=OCC[st.occasion].song;st.file='';st.fileName='';st.pagesUrl='';st.roster=[];st.logo=portableLogo();
  return{v:1,s:st,n:[...notes.entries()].filter(([,n])=>n.type!=='ph').map(([id,n])=>({...n,id,asset:'',vo:'',who:whoOf(n)==='You'||whoOf(n)==='A teammate'?n.who:whoOf(n),by:local?n.by:''})),sc:sceneItems}}
-async function encodeObj(o){const j=JSON.stringify(o);if(core){try{return core.encode_share(j)}catch{}}return jsEncode(j)}
-async function decodePayload(p){if(core){try{return JSON.parse(core.decode_share(p))}catch{}}return JSON.parse(await jsDecode(p))}
+/* compact links ('y'): defaults left out, short keys, rounded numbers and packed drawings, then raw DEFLATE and base64url */
+const NTYPES=['t','dr','st'],A64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const ixOr=(arr,v)=>{const i=arr.indexOf(v);return i>=0?String(i):String(v||'').replace('#','')};
+const fromIx=(arr,v)=>/^\d{1,2}$/.test(v||'')?arr[+v]:'#'+v;
+function packAv(a){return[a.h,ixOr(HAIRC,a.hc),ixOr(SKINS,a.sk),ixOr(OUTFITS,a.o),Math.max(0,ACCS.findIndex(x=>x[0]===a.a))].join('.')}
+function unpackAv(v){if(typeof v!=='string')return null;const p=v.split('.');return cleanAv({h:+p[0],hc:fromIx(HAIRC,p[1]),sk:fromIx(SKINS,p[2]),o:fromIx(OUTFITS,p[3]),a:(ACCS[+p[4]]||ACCS[0])[0]})}
+function packStroke(st){let o='',px=0,py=0;for(let i=0;i+1<st.length;i+=2){const x=st[i],y=st[i+1],dx=x-px,dy=y-py;if(i&&Math.abs(dx)<=31&&Math.abs(dy)<=31)o+=A64[dx+32]+A64[dy+32];else o+='.'+A64[x>>6&63]+A64[x&63]+A64[y>>6&63]+A64[y&63];px=x;py=y}return o}
+function unpackStroke(v){const o=[];if(typeof v!=='string')return o;let px=0,py=0,i=0;const c=k=>A64.indexOf(v[k]);while(i<v.length&&o.length<1600){if(v[i]==='.'){px=c(i+1)*64+c(i+2);py=c(i+3)*64+c(i+4);i+=5}else{px+=c(i)-32;py+=c(i+1)-32;i+=2}o.push(px,py)}return o}
+function packBase(occ){const d=defaults();return cleanSettings({occasion:occ,to:d.to,from:d.from,message:(OCC[occ]||OCC.christmas).message||''})}
+function packObj(o){
+ const st=o.s||{},base=packBase(st.occasion),sd={occasion:st.occasion};
+ for(const k in st)if(k!=='occasion'&&JSON.stringify(st[k])!==JSON.stringify(base[k]))sd[k]=st[k];
+ if(sd.layout&&!Object.keys(sd.layout).length)delete sd.layout;
+ const bys=[],byIx=b=>{let i=bys.indexOf(b);if(i<0){i=bys.length;bys.push(b)}return i};
+ const n=[...(o.n||[])].sort((a,b)=>(a.z||0)-(b.z||0)).map(m=>{const q={};const k=NTYPES.indexOf(m.type);if(k>0)q.k=k;if(m.who)q.w=m.who;
+  if(m.type==='t')q.t=m.text;if(m.type==='dr'){q.d=(m.strokes||[]).map(packStroke);if(m.pw!==4)q.p=m.pw}if(m.type==='st')q.g=m.sticker;
+  q.x=Math.round(m.x);q.y=Math.round(m.y);if(Math.round(m.r||0))q.r=Math.round(m.r);if(Math.abs((m.s??1)-1)>.004)q.s=+(+m.s).toFixed(2);
+  if(m.font&&m.font!=='Caveat'){const i=FONTS.indexOf(m.font);q.f=i>=0?i:m.font}if(m.color&&m.color!=='#1d1d1f'){const i=INKS.indexOf(m.color);q.c=i>=0?i:m.color.slice(1)}
+  if(m.style&&m.style!=='ink')q.l=STYLES.findIndex(x=>x[0]===m.style);if(m.av)q.a=packAv(m.av);if(m.by)q.b=byIx(m.by);return q});
+ const out={v:2,s:sd};if(n.length)out.n=n;if(bys.length)out.b=bys;
+ if(Array.isArray(o.sc))out.c=o.sc.map(it=>{const a=[it.k,Math.round(it.x*10),Math.round(it.z*10),Math.round((it.r||0)*100),Math.round((it.s??1)*100),it.c?it.c.slice(1):'',it.t||'',it.p||'',it.v||0];while(a.length>5&&(a[a.length-1]===''||a[a.length-1]===0))a.pop();return a});
+ return out}
+function unpackObj(o){if(!o||typeof o!=='object'||o.v!==2)throw new Error('bad');const bys=Array.isArray(o.b)?o.b.map(x=>String(x).slice(0,120)):[];
+ const n=(Array.isArray(o.n)?o.n:[]).slice(0,300).map((q,i)=>q&&typeof q==='object'?{id:'l'+i+Math.random().toString(36).slice(2,6),type:NTYPES[q.k|0]||'t',who:q.w||'',text:q.t||'',strokes:Array.isArray(q.d)?q.d.slice(0,60).map(unpackStroke):[],pw:q.p??4,sticker:q.g||'star',x:q.x,y:q.y,r:q.r||0,s:q.s??1,font:typeof q.f==='number'?FONTS[q.f]:q.f||'Caveat',color:typeof q.c==='number'?INKS[q.c]:q.c?'#'+q.c:'#1d1d1f',style:(STYLES[q.l|0]||STYLES[0])[0],av:unpackAv(q.a),by:typeof q.b==='number'?bys[q.b]||'':'',z:i+1}:null).filter(Boolean);
+ const sc=Array.isArray(o.c)?o.c.slice(0,60).map((a,i)=>Array.isArray(a)?{id:'i'+i,k:a[0],x:(+a[1]||0)/10,z:(+a[2]||0)/10,r:(+a[3]||0)/100,s:(a[4]??100)/100,c:a[5]?'#'+a[5]:'',t:a[6]||'',p:a[7]||'',v:a[8]||0}:null).filter(Boolean):null;
+ const sd=o.s&&typeof o.s==='object'?o.s:{};return{v:1,s:{...packBase(OCC[sd.occasion]?sd.occasion:'christmas'),...sd},n,sc}}
+async function encodeObj(o){const j=JSON.stringify(packObj(o));if(core?.encode_compact){try{return core.encode_compact(j)}catch{}}if(window.CompressionStream)return'y'+(await jsEncode(j)).slice(1);const f=JSON.stringify(o);if(core){try{return core.encode_share(f)}catch{}}return jsEncode(f)}
+async function decodePayload(p){
+ if(p[0]==='@')return decodePayload(await fetchShort(p.slice(1)));
+ if(p[0]==='y'){let j=null;if(core?.decode_compact){try{j=core.decode_compact(p)}catch{}}if(j===null)j=await jsDecode('z'+p.slice(1));return unpackObj(JSON.parse(j))}
+ if(core){try{return JSON.parse(core.decode_share(p))}catch{}}return JSON.parse(await jsDecode(p))}
+/* short links: with Supabase set up, the payload is stored once and the link carries an 8-letter code */
+const SHORT_RE=/^[A-Za-z0-9]{6,12}$/;
+async function fetchShortRow(id){if(!SHORT_RE.test(id))throw new Error('bad');if(!cloudReady())throw new Error('noconfig');const sb=await sbClient();const r=await sb.from('shares').select('data,mode').eq('id',id).maybeSingle();if(r.error||!r.data||typeof r.data.data!=='string'||r.data.data[0]==='@')throw new Error('missing');return{data:r.data.data,mode:r.data.mode==='c'?'c':'p'}}
+async function fetchShort(id){return(await fetchShortRow(id)).data}
+async function shortCode(p,mode){if(!cloudReady())return null;const key='buildacard:short:'+mode+hashStr(p).toString(36)+p.length;const hit=lsGet(key);if(hit&&SHORT_RE.test(hit))return hit;try{const sb=await sbClient();const r=await sb.rpc('create_share',{p_data:p,p_mode:mode});if(r.error||!SHORT_RE.test(String(r.data||'')))return null;lsSet(key,r.data);return r.data}catch{return null}}
+/* both links for this card: just '#code' when Supabase is set up, else '#c=…' and '#p=…' */
+async function cardLinks(base){const p=await encodeObj(exportObj());const[c,v]=await Promise.all([shortCode(p,'c'),shortCode(p,'p')]);return{c:c?base+'#'+c:base+'#c='+p,p:v?base+'#'+v:base+'#p='+p,short:!!(c&&v),len:p.length}}
 function loadObj(o){if(!o||typeof o!=='object')throw new Error('bad');if(o.s)S=cleanSettings(o.s);notes.clear();(Array.isArray(o.n)?o.n:[]).slice(0,300).forEach((n,i)=>{if(n&&typeof n==='object')notes.set(/^[\w-]{1,40}$/.test(n.id||'')?n.id:'l'+i+Math.random().toString(36).slice(2,6),cleanNote(n))});sceneItems=Array.isArray(o.sc)?o.sc.slice(0,60).map(cleanItem):null}
 const LS='buildacard:v1';
 function lsGet(k){try{const v=localStorage.getItem(k);return v===null&&k.startsWith('buildacard:')?localStorage.getItem('teamcard:'+k.slice(11)):v}catch{return null}}
@@ -1468,7 +1514,7 @@ function persist(){clearTimeout(persist.t);persist.t=setTimeout(()=>{const o=exp
 async function openShare(){
  $('#sh-art').hidden=local;$('#sh-std').hidden=!local||!!cloud;$('#sh-live').hidden=!local||!cloudReady();$('#sh-golive').hidden=!!cloud;$('#sh-live-links').hidden=!cloud;$('#sh-preview').hidden=!E_();
  if(cloud){const base=location.href.split('#')[0];$('#sh-link5').value=base+'#s='+cloud.id;$('#sh-link6').value=base+'#v='+cloud.id;$('#sh-org').hidden=!cloud.key;$('#sh-link7').value=cloud.key?base+'#s='+cloud.id+'&k='+cloud.key:'';$('#sh-note').textContent='Live cards keep notes, design and table in your Supabase project. Photos and uploaded songs stay on each device.';$('#m-share').hidden=false;return}
- if(local){$('#sh-link3').value='Making links…';$('#sh-link4').value='';const base=location.href.split('#')[0],p=await encodeObj(exportObj());$('#sh-link3').value=base+'#c='+p;$('#sh-link4').value=base+'#p='+p;$('#sh-note').textContent='Links carry the whole card inside them, with signers’ names'+(p.length>8000?'. This one is long, so some chat apps may cut it short; email works best':'')+'. Photos and uploaded songs stay on this device.'}
+ if(local){$('#sh-link3').value='Making links…';$('#sh-link4').value='';const base=location.href.split('#')[0],L=await cardLinks(base);$('#sh-link3').value=L.c;$('#sh-link4').value=L.p;$('#sh-note').textContent=(L.short?'Short links: the card is saved in your Supabase project, with signers’ names':'Links carry the whole card inside them, with signers’ names'+(L.len>8000?'. This one is long, so some chat apps may cut it short; email works best':''))+'. Photos, voice messages and uploaded songs stay on this device.'}
  else{$('#sh-link1').value=ARTIFACT_URL+'#card';$('#sh-pages').value=S.pagesUrl;$('#sh-pages').disabled=!E_();await fillPages()}
  $('#m-share').hidden=false;
 }
@@ -1536,7 +1582,7 @@ async function renderTeam(){const box=$('#tm-list');box.textContent='';const r=S
  let done=0;r.forEach((p,i)=>{const row=document.createElement('div');row.className='tm-row';const nm=document.createElement('span');nm.dir='auto';nm.textContent=p.id?(ps[p.id]?.name||'Someone'):p.name;const ok=signedState(p);if(ok)done++;const st=document.createElement('em');st.textContent=ok?'Signed':'Not yet';st.className=ok?'ok':'';row.append(nm,st);if(E_()){const rm=document.createElement('button');rm.textContent='Remove';rm.setAttribute('aria-label','Remove from list');rm.onclick=()=>{S.roster=S.roster.filter((_,j)=>j!==i);saveSettings();renderTeam()};row.append(rm)}box.append(row)});
  $('#tm-sum').textContent=r.length?`${done} of ${r.length} have signed.`:'Add your team to see who has signed and who still needs a nudge.'}
 async function openTeam(){$('#m-custom').hidden=true;$('#tm-add').hidden=!E_();const byDir=!local&&!cloud&&user;$('#tm-q-label').textContent=byDir?'Add people from your organization':'Add a name';$('#tm-addbtn').hidden=!!byDir;$('#tm-res').textContent='';$('#tm-q').value='';
- reminderLink=cloud?location.href.split('#')[0]+'#s='+cloud.id:local?location.href.split('#')[0]+'#c='+await encodeObj(exportObj()):ARTIFACT_URL;
+ reminderLink=cloud?location.href.split('#')[0]+'#s='+cloud.id:local?(await cardLinks(location.href.split('#')[0])).c:ARTIFACT_URL;
  await renderTeam();$('#m-team').hidden=false}
 function addRoster(entry){S.roster=S.roster||[];if(S.roster.length>=100)return toast('The list is full.');if(S.roster.some(r=>(entry.id&&r.id===entry.id)||(entry.name&&r.name.toLowerCase()===entry.name.toLowerCase())))return;S.roster.push(entry);saveSettings();renderTeam()}
 async function teamSearch(){if(local||cloud||!user)return;const hits=await user.search($('#tm-q').value.trim());const box=$('#tm-res');box.textContent='';hits.forEach(h=>{const b=document.createElement('button');b.type='button';b.textContent=h.name;b.onclick=()=>{addRoster({id:h.id,name:''});box.textContent='';$('#tm-q').value=''};box.append(b)})}
@@ -1562,7 +1608,7 @@ $('#cu-reveal-clear').onclick=()=>{S.revealTs=0;$('#cu-reveal').value='';saveSet
 let wasSealed=false;
 function fmtLeft(ms){const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return d?`${d} day${d>1?'s':''} ${h} h ${m} min`:h?`${h} h ${m} min ${x} s`:`${m} min ${x} s`}
 function updateSeal(){const on=isSealed();$('#seal').hidden=!on||opened;if(on){$('#seal-t').textContent='A surprise for '+(S.to||'you');$('#seal-c').textContent='Opens in '+fmtLeft(S.revealTs-Date.now());$('#seal-d').textContent=new Date(S.revealTs).toLocaleString([], {dateStyle:'full',timeStyle:'short'})}
- const ob=$('#b-open');ob.textContent=on?'Sealed for now':'Open the card';if(on!==wasSealed){dirty.cover=true;if(wasSealed&&!on){burst();toast('It’s time! Open your card.',6000)}wasSealed=on}}
+ const ob=$('#b-open');ob.textContent=on?'Sealed for now':env.active?'Open the envelope':'Open the card';if(on!==wasSealed){dirty.cover=true;if(wasSealed&&!on){burst();toast('It’s time! Open your card.',6000)}wasSealed=on}}
 function sealNudge(){toast('This card opens on '+new Date(S.revealTs).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+'.');parallax.x=.35;setTimeout(()=>parallax.x=-.3,120);setTimeout(()=>parallax.x=0,260)}
 setInterval(()=>{if(S.revealTs&&present)updateSeal()},1000);
 
@@ -1912,21 +1958,52 @@ function buildEnvelope(){if(env.g){scene.remove(env.g);env.g.traverse(m=>{if(m.i
  leaf.geometry.computeBoundingBox();const sv=[leafPivot.rotation.y,rightPivot.rotation.y];{const was=opened;opened=false;const[tb,tl]=targets();opened=was;leafPivot.rotation.y=tl;rightPivot.rotation.y=tb}rig.updateMatrixWorld(true);const bb=leaf.geometry.boundingBox,tent=!isBook(S),bw=bb.max.x-bb.min.x+.7,bh=bb.max.y-bb.min.y+.7,w=tent?bh:bw,h=tent?bw:bh,cx=(bb.max.x+bb.min.x)/2,cy=(bb.max.y+bb.min.y)/2;
  const base=new THREE.Group();base.matrixAutoUpdate=false;const m4=leaf.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(cx,cy,bb.max.z+.3));base.matrix.copy(m4);leafPivot.rotation.y=sv[0];rightPivot.rotation.y=sv[1];rig.updateMatrixWorld(true);
  const t=T(),pc=t.paper,c=document.createElement('canvas'),R=256/Math.max(w,h);c.width=Math.round(w*R*2);c.height=Math.round(h*R*2);const x=c.getContext('2d');x.fillStyle=pc;x.fillRect(0,0,c.width,c.height);x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=4;x.beginPath();x.moveTo(0,c.height);x.lineTo(c.width/2,c.height*.52);x.lineTo(c.width,c.height);x.moveTo(0,0);x.lineTo(c.width*.5,c.height*.52);x.lineTo(c.width,0);x.stroke();
- x.fillStyle=t.ink||'#333';x.textAlign='center';x.font=`${Math.round(c.height*.07)}px Caveat, Cairo, cursive`;x.direction=isRTL(S.to)?'rtl':'ltr';x.fillText(S.to?'For '+S.to:'For you',c.width/2,c.height*.82);
+ const words=(S.envText||'').trim()||(S.to?'For '+S.to:'For you'),sub=(S.envSub||'').trim();
+ x.fillStyle=t.ink||'#333';x.textAlign='center';x.textBaseline='alphabetic';let wfs=Math.round(c.height*.07);x.direction=isRTL(words)?'rtl':'ltr';do{x.font=`${wfs}px Caveat, Cairo, cursive`;wfs-=2}while(x.measureText(words).width>c.width*.8&&wfs>12);x.fillText(words,c.width/2,c.height*(sub?.79:.82));
+ if(sub){let f2=Math.round(c.height*.034);x.direction=isRTL(sub)?'rtl':'ltr';do{x.font=`500 ${f2}px Outfit, Cairo, sans-serif`;f2-=1}while(x.measureText(sub).width>c.width*.8&&f2>9);x.globalAlpha=.75;x.fillText(sub,c.width/2,c.height*.87);x.globalAlpha=1}
+ x.direction='ltr';
+ const lg=S.logo&&S.envLogo!=='none'?logoImg(S.logo):null,lgOk=lg&&lg.complete&&lg.naturalWidth;
+ if(lg&&!lgOk)lg.addEventListener('load',()=>{try{if(env.active&&env.t<0)buildEnvelope()}catch{}},{once:true});
+ drawStamps(x,c,t,lg,lgOk);
+ if(lgOk&&S.envLogo==='corner'){const m=c.width*.07,sz=Math.min(c.width*.2,c.height*.13),k=Math.min(sz/lg.naturalWidth,sz/lg.naturalHeight),lw=lg.naturalWidth*k,lh=lg.naturalHeight*k;x.drawImage(lg,m,c.height*.46-lh/2,lw,lh)}
  const body=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:mkTex(c),roughness:.85,side:THREE.DoubleSide,transparent:true}));body.castShadow=true;
  const fs=new THREE.Shape();fs.moveTo(-w/2,0);fs.lineTo(w/2,0);fs.lineTo(0,-h*.55);fs.lineTo(-w/2,0);const flapM=new THREE.MeshStandardMaterial({color:new THREE.Color(pc).multiplyScalar(.86),roughness:.85,side:THREE.DoubleSide,transparent:true});const flap=new THREE.Mesh(new THREE.ShapeGeometry(fs),flapM);flap.castShadow=true;
  const hinge=new THREE.Group();hinge.position.set(0,h/2,.02);hinge.add(flap);
- const sc=document.createElement('canvas');sc.width=sc.height=128;const sx=sc.getContext('2d');sx.fillStyle=t.acc==='#ffffff'?t.cover:t.acc;sx.beginPath();for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=i%2?58:52;sx.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r)}sx.fill();sx.fillStyle='rgba(255,255,255,.35)';sx.beginPath();sx.arc(64,64,34,0,7);sx.fill();starAt(sx,64,64,24,10,'rgba(255,255,255,.85)');
+ const sc=document.createElement('canvas');sc.width=sc.height=128;const sx=sc.getContext('2d');sx.fillStyle=t.acc==='#ffffff'?t.cover:t.acc;sx.beginPath();for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=i%2?58:52;sx.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r)}sx.fill();sx.fillStyle='rgba(255,255,255,.35)';sx.beginPath();sx.arc(64,64,34,0,7);sx.fill();if(lgOk&&S.envLogo!=='corner'){sx.save();sx.beginPath();sx.arc(64,64,38,0,7);sx.clip();sx.fillStyle='#fff';sx.fill();const k=Math.max(76/lg.naturalWidth,76/lg.naturalHeight);sx.drawImage(lg,64-lg.naturalWidth*k/2,64-lg.naturalHeight*k/2,lg.naturalWidth*k,lg.naturalHeight*k);sx.restore()}else starAt(sx,64,64,24,10,'rgba(255,255,255,.85)');
  const seal=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshStandardMaterial({map:mkTex(sc),transparent:true,roughness:.5}));seal.position.set(0,-h*.55+.15,.02);flap.add(seal);
  const holder=new THREE.Group(),rot=new THREE.Group();holder.add(body,hinge);rot.add(holder);if(!isBook(S))rot.rotation.z=ENV_ROT;base.add(rot);scene.add(base);env.g=base;env.parts={holder,hinge,seal,body,flapM,h}}
-function showEnvelope(){if(S.envelope===false)return;if(opened)setOpen(false);setTimeout(()=>{buildEnvelope();env.active=true;env.t=-1;rig.visible=true;refreshUI();$('#b-open').textContent='Open the envelope'},opened?1500:0)}
-function openEnvelope(){if(!env.active||env.t>=0)return;if(isSealed()){sealNudge();return}env.t=0;rustle();try{sessionStorage.setItem(envKey(),'1')}catch{}}
-function stepEnvelope(dt){if(!env.active||env.t<0)return;env.t+=dt;const t=env.t,P=env.parts,ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,cl=v=>Math.min(1,Math.max(0,v));
+/* postage stamps: a perforated paper stamp with a small picture, plus a round postmark */
+function stampPic(x,kind,X,Y,W,H,t,lg,lgOk){const acc=/^#f{6}$/i.test(t.acc)?t.cover:t.acc;x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();
+ const bg={heart:'#ffe3ea',star:'#1f3a6e',flower:'#e9f7ef',plane:'#d9efff',logo:'#ffffff'}[kind]||t.cover;x.fillStyle=bg;x.fillRect(X,Y,W,H);const cx=X+W/2,cy=Y+H*.46,r=Math.min(W,H)*.32;
+ if(kind==='art'){const im=artImg(S.art,S.theme);if(im.complete&&im.naturalWidth){const k=Math.max(W/im.naturalWidth,H/im.naturalHeight);x.drawImage(im,cx-im.naturalWidth*k/2,Y+H/2-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k)}else{im.addEventListener('load',()=>{try{if(env.active&&env.t<0)buildEnvelope()}catch{}},{once:true});starAt(x,cx,cy,r,r*.45,t.foil)}}
+ else if(kind==='heart'){x.fillStyle=acc;x.beginPath();x.moveTo(cx,cy+r*.95);x.bezierCurveTo(cx-r*1.6,cy-r*.1,cx-r*.8,cy-r*1.2,cx,cy-r*.45);x.bezierCurveTo(cx+r*.8,cy-r*1.2,cx+r*1.6,cy-r*.1,cx,cy+r*.95);x.fill()}
+ else if(kind==='star'){starAt(x,cx,cy,r*1.1,r*.48,'#ffd166');for(let i=0;i<7;i++)starAt(x,X+W*((i*37)%100)/100,Y+H*((i*53)%90)/100,r*.12,r*.05,'#ffffff')}
+ else if(kind==='flower'){x.strokeStyle='#2f8a4e';x.lineWidth=r*.12;x.beginPath();x.moveTo(cx,cy+r*.3);x.lineTo(cx,Y+H);x.stroke();flowerAt(x,cx,cy,r*.9,acc)}
+ else if(kind==='plane'){x.fillStyle='#ffffff';x.beginPath();x.ellipse(cx-r*.3,cy+r*.5,r*.7,r*.28,0,0,7);x.ellipse(cx+r*.5,cy+r*.6,r*.55,r*.22,0,0,7);x.fill();x.fillStyle=acc;x.beginPath();x.moveTo(cx-r*1.1,cy);x.lineTo(cx+r*1.1,cy-r*.5);x.lineTo(cx-r*.2,cy+r*.15);x.closePath();x.fill();x.fillStyle=darker(acc);x.beginPath();x.moveTo(cx-r*.2,cy+r*.15);x.lineTo(cx+r*1.1,cy-r*.5);x.lineTo(cx-r*.1,cy+r*.55);x.closePath();x.fill()}
+ else if(kind==='logo'&&lgOk){const k=Math.min(W*.8/lg.naturalWidth,H*.65/lg.naturalHeight);x.drawImage(lg,cx-lg.naturalWidth*k/2,cy-lg.naturalHeight*k/2,lg.naturalWidth*k,lg.naturalHeight*k)}
+ else starAt(x,cx,cy,r,r*.45,t.foil);
+ x.fillStyle='rgba(0,0,0,.35)';x.fillRect(X,Y+H*.8,W,H*.2);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${Math.round(H*.11)}px Outfit, sans-serif`;x.fillText(String(new Date().getFullYear()),cx,Y+H*.9);x.restore()}
+function stampAt(x,kind,cx,cy,sw,rot,t,lg,lgOk){const sh=sw*1.22,p=sw*.06;x.save();x.translate(cx,cy);x.rotate(rot);
+ x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=sw*.06;x.shadowOffsetY=sw*.02;x.fillStyle='#fffdf7';x.fillRect(-sw/2,-sh/2,sw,sh);x.shadowColor='transparent';
+ x.globalCompositeOperation='destination-out';const hr=sw*.032,n=Math.round(sw/(hr*3));for(let i=0;i<=n;i++){const u=-sw/2+i*sw/n;x.beginPath();x.arc(u,-sh/2,hr,0,7);x.arc(u,sh/2,hr,0,7);x.fill()}const m=Math.round(sh/(hr*3));for(let i=0;i<=m;i++){const v=-sh/2+i*sh/m;x.beginPath();x.arc(-sw/2,v,hr,0,7);x.arc(sw/2,v,hr,0,7);x.fill()}x.globalCompositeOperation='source-over';
+ stampPic(x,kind,-sw/2+p,-sh/2+p,sw-2*p,sh-2*p,t,lg,lgOk);x.restore()}
+function drawStamps(x,c,t,lg,lgOk){const k=S.envStamp||'art';if(k==='none')return;const sw=Math.min(c.width*.19,c.height*.15),cx=c.width*.83,cy=c.height*.62;
+ if(k==='two'){stampAt(x,'heart',cx-sw*.62,cy+sw*.08,sw*.88,-.06,t,lg,lgOk);stampAt(x,'art',cx+sw*.08,cy-sw*.06,sw*.9,.05,t,lg,lgOk)}else stampAt(x,k,cx,cy,sw,.04,t,lg,lgOk);
+ if(S.envPost===false)return;const px=cx-sw*(k==='two'?1.2:.6),py=cy+sw*.3,R=sw*.42,ink='rgba(40,36,60,.55)';x.save();x.strokeStyle=ink;x.fillStyle=ink;x.lineWidth=Math.max(1.5,sw*.025);
+ x.beginPath();x.arc(px,py,R,0,7);x.stroke();x.beginPath();x.arc(px,py,R*.72,0,7);x.stroke();
+ x.textAlign='center';x.textBaseline='middle';x.font=`700 ${Math.round(R*.26)}px Outfit, sans-serif`;x.fillText(new Date().toLocaleDateString([], {day:'numeric',month:'short'}).toUpperCase(),px,py-R*.08);x.font=`600 ${Math.round(R*.2)}px Outfit, sans-serif`;x.fillText(String(new Date().getFullYear()),px,py+R*.24);
+ const label=(OCC[S.occasion]?.name||'Card').toUpperCase()+' MAIL';x.font=`700 ${Math.round(R*.17)}px Outfit, sans-serif`;const a0=-Math.PI/2-label.length*.11/2;for(let i=0;i<label.length;i++){const a=a0+i*.11;x.save();x.translate(px+Math.cos(a)*R*.86,py+Math.sin(a)*R*.86);x.rotate(a+Math.PI/2);x.fillText(label[i],0,0);x.restore()}
+ for(let j=0;j<4;j++){const yy=py-R*.45+j*R*.3;x.beginPath();for(let u=0;u<=32;u++){const xx=px+R*1.1+u*sw*.03;x[u?'lineTo':'moveTo'](xx,yy+Math.sin(u*.7)*R*.07)}x.stroke()}x.restore()}
+function showEnvelope(){if(S.envelope===false)return;const go=()=>{buildEnvelope();env.active=true;env.t=-1;rig.visible=true;refreshUI();$('#b-open').textContent='Open the envelope'};if(opened){setOpen(false);setTimeout(go,1500)}else go()}
+function openEnvelope(){if(!env.active||env.t>=0)return;if(isSealed()){sealNudge();return}env.t=0;env.t0=performance.now();rustle();try{sessionStorage.setItem(envKey(),'1')}catch{}}
+function stepEnvelope(dt){if(!env.active||env.t<0)return;env.t=(performance.now()-env.t0)/1000;const t=env.t,P=env.parts,ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,cl=v=>Math.min(1,Math.max(0,v));
  P.seal.scale.setScalar(1+cl(t/.25)*.4);P.seal.material.opacity=1-cl((t-.1)/.2);
  P.hinge.rotation.x=-ease(cl((t-.15)/.6))*Math.PI*.92;
  const s=ease(cl((t-.8)/.9));P.holder.position.set(0,-s*P.h*1.25,s*.8);P.body.material.opacity=P.flapM.opacity=1-cl((t-1.3)/.4);
  if(t>1.8){scene.remove(env.g);env.active=false;env.t=-1;$('#b-open').textContent='Open the card';refreshUI();setOpen(true);if(S.song!=='none'&&!music.muted)music.play()}}
-function maybeEnvelope(){let seen=false;try{seen=sessionStorage.getItem(envKey())==='1'}catch{}if(S.envelope===false||seen||isSealed())return;if(present||!canEdit)showEnvelope()}
+/* the loading screen stays up until we know whether the card arrives in an envelope, so the card never flashes first */
+let revealed=false;function revealPage(){if(revealed)return;revealed=true;requestAnimationFrame(()=>requestAnimationFrame(()=>$('#loading').classList.add('gone')))}
+function maybeEnvelope(){if(env.active||opened)return;let seen=false;try{seen=sessionStorage.getItem(envKey())==='1'}catch{}if(S.envelope===false||seen||isSealed())return;if(present||!canEdit)showEnvelope()}
 
 /* ================= voice: dictation, read aloud, recorded messages ================= */
 let dict=null,tts=null,cpVoice='',rec=null;
@@ -2022,40 +2099,41 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function bootStandalone(){
  local=true;canEdit=canWrite=true;
  me=lsGet('buildacard:me')||'u'+Math.random().toString(36).slice(2,10);lsSet('buildacard:me',me);myName=lsGet('buildacard:name')||'';
- const h=location.hash;let loaded=false;
+ let h=location.hash,loaded=false;
+ {const sm=h.match(/^#([A-Za-z0-9]{6,12})$/);if(sm){try{const r=await fetchShortRow(sm[1]);h='#'+r.mode+'='+r.data}catch(e){toast(e?.message==='noconfig'?'This short link needs the site’s Supabase settings, which aren’t filled in.':'That short link wasn’t found. It may have been deleted.',5000);h=''}}}
  const live=h.match(/^#([sv])=([0-9a-f-]{36})/);
  if(live){if(cloudReady()){if(await bootCloud(live[2],live[1]==='v'))return}else toast('This live card needs the site\u2019s Supabase settings, which aren\u2019t filled in.',6000)}
  if(/^#[cp]=/.test(h)){
   try{await Promise.race([coreReady,sleep(3000)]);loadObj(await decodePayload(h.slice(3)));loaded=true;
    if(h[1]==='p')present=true;else{persist();history.replaceState(null,'',location.href.split('#')[0]);toast('Card loaded. Add your note, then use Share to pass it on.',5000)}}
-  catch{toast('That card link looks broken or incomplete, so here’s your saved card instead.',5000)}}
+  catch(e){toast(e?.message==='noconfig'?'This short link needs the site’s Supabase settings, which aren’t filled in.':e?.message==='missing'?'That short link wasn’t found. It may have been deleted.':'That card link looks broken or incomplete, so here’s your saved card instead.',5000)}}
  if(!loaded){const saved=lsGet(LS);if(saved){try{loadObj(JSON.parse(saved))}catch{}}}
- applySettings();changed();setTimeout(maybeEnvelope,900);
+ applySettings();changed();
 }
 async function boot(){
  music.muted=lsGet('cardMuted')==='1';
  applySettings();refreshUI();
  {const f=frameFor();camPos.copy(f.pos).add(new V3(0,3,10));camLook.copy(f.look)}
  arSupported().then(v=>{arOK=v;refreshUI()});
- requestAnimationFrame(t=>{last=t;frame(t);setTimeout(()=>$('#loading').classList.add('gone'),250)});
+ requestAnimationFrame(t=>{last=t;frame(t)});setTimeout(revealPage,5000);
  const C=window.claude;
- if(!C?.use){await bootStandalone();return}
+ if(!C?.use){await bootStandalone();maybeEnvelope();revealPage();return}
  present=location.hash==='#card';
  const slow=setTimeout(()=>status('Connecting to the shared card…'),6000);
  const [d,u,a]=await Promise.all([C.use('db'),C.use('user'),C.use('assets')]);
  clearTimeout(slow);db=d;user=u;assets=a;
  C.use('dictation').then(x=>{dict=x;if(dict){dict.onFinal(({text})=>{const ta=$('#cp-text');ta.value=(ta.value+' '+text).trim().slice(0,300);preview()});dict.onState(({state})=>{const b=$('#cp-dict');if(state==='listening'){b.dataset.on=1;b.textContent='Stop listening'}else{delete b.dataset.on;b.textContent='Speak instead of typing'}})}}).catch(()=>{});
  C.use('tts').then(x=>{tts=x}).catch(()=>{});
- if(!db){status('Sign in to see and sign the shared card. Notes added now stay on this screen.');refreshUI();return}
+ if(!db){status('Sign in to see and sign the shared card. Notes added now stay on this screen.');refreshUI();revealPage();return}
  local=false;status('');
  me=(await user?.id?.())||'';
  canEdit=!!(await user?.canEdit?.());
  const cw=await user?.can?.('data.write');
  canWrite=!!me&&cw!==false;
  if(!canWrite&&!present)status('View only: you can read the card but not sign it');
- refreshUI();refreshNames();setTimeout(maybeEnvelope,2200);
+ refreshUI();refreshNames();let firstSettings=true;const settled1=()=>{if(!firstSettings)return;firstSettings=false;maybeEnvelope();revealPage()};setTimeout(settled1,3500);
  const load=setTimeout(()=>status('The shared notes can’t be reached yet.'),10000);
- db.doc('card/settings').onSnapshot(s=>{if(tdrag)return;if(s.exists){S=cleanSettings(s.data()||{});applySettings();if(!$('#m-custom').hidden&&!/input|textarea/i.test(document.activeElement?.tagName))syncCustom()}},()=>{});
+ db.doc('card/settings').onSnapshot(s=>{if(tdrag)return;if(s.exists){S=cleanSettings(s.data()||{});applySettings();if(!$('#m-custom').hidden&&!/input|textarea/i.test(document.activeElement?.tagName))syncCustom()}if(!s.metadata?.fromCache||s.exists)settled1()},()=>settled1());
  db.doc('card/scene').onSnapshot(s=>{if(odrag||(scTimer&&s.metadata.hasPendingWrites))return;const d2=s.exists?s.data():null;sceneItems=d2&&Array.isArray(d2.items)?d2.items.slice(0,60).map(cleanItem):null;if(objSel&&!items().some(i=>i.id===objSel))selectObj(null);syncObjects()},()=>{});
  db.collection('notes').onSnapshot(q=>{
   if(!q.metadata.fromCache){clearTimeout(load);if(/reached/.test($('#status').textContent))status('')}
